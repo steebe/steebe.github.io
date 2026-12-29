@@ -1,0 +1,156 @@
+---
+title: "Porting Mercato"
+date: "2026-11-25"
+tags: ["nerd shit"]
+---
+
+
+# Goal
+
+Mercato is ancient, as you'll see. It requires many manual steps and
+operations to interact with it, and upgrade it. Our library sets date
+back to 2006, and in many places we've lost long term support.
+
+Contributions are primitive and brittle, and often stepping on one
+another. There is no depdency injection or inversion of control.
+
+Our ORM is proprietary, and our RESTful behavior is hand-written to 
+work with the framework we're tied to.
+
+It's time to join 2026, with a newer layer of technology and a newer
+set of capabilities. 
+
+I am making an effort to port the monolith. Not away from being a 
+monolith, but towards a much more robust software factory that will
+allow for speedier contributions, more effective design patterns,
+better developer experience, and better performance for our customers
+and clients.
+
+---
+
+## Approach
+
+I am starting with the help and consultation of agents, specifically
+with Gemini for planning and its `agy` harness for planning, execution,
+and orchestration.
+
+### Artifacts
+
+#### Gemini Notebook Sources
+
+Current state... 
+
+```
+Mercato Monolith Specs:
+
+- Apache Struts 2 Web Application
+- Custom Tomcat server, underneath Apache2 routing
+- Deployed by hand to EC2 instances whose AMIs are manually
+managed
+- Java 8
+- Proprietary ORM that tightly couples:
+  - Entity behavior
+  - CRUD operation behavior
+  - Connection Pooling
+- Session-driven Auth via cookies
+- "RESTful" API endpoints supporting all customer-facing
+client requests
+- Struts + AJAX supporting merchant-facing experiences
+- Struts + AJAX supporting internal tooling (Mercato Admin)
+
+
+Mercato Scheduled/Batch Job Specs:
+- Shared code with the web application server
+- Requires separate deploy to a dedicated, manually managed EC2
+instance running compiled Java Jobs via CRON
+```
+
+vs...
+
+```
+Desired state:
+
+Layer 7
+- Java 25
+- Spring Boot
+- JPA + Hibernate for DB operations
+- [Initially, mid-port] backwards compatibility of session capabilities
+- [Eventually, after port] Spring Security for auth & session handling
+- Unit test coverage reports, with a requirement of 90% lines and 90% branch
+- Software Factory
+  - Infra as Code
+  - CI/CD capabilities defined in repository
+- Support for Agentic/Harness-powered contributions
+  - Conventions for generic AI Agent capabilities with `AGENT.md`
+  instances
+- Improved staging environment breakdown:
+  - a single staging.mercato.com endpoint should always host the latest
+  of the `main` branch
+  - each developer should have their own dedicated staging instance:
+  <github-alias>.mercato.com that they, and only they, can deploy any
+  branch of their choosing to
+```
+
+via...
+
+```
+Plan:
+
+At a high level, the flow of the port as I see it is:
+- Bootstrap the Spring Boot application to begin serving
+customer-facing API controller endpoints, allowing us to 
+decommission the respective Struts action in the legacy monolith
+as we go
+
+
+PHASE 1 - Initial Port of minimum dependencies needed to satisfy
+the api/customer/about-you endpoint **in `dev` only**
+  - Goal: Support a single RESTful endpoint, api/customer/about-you
+  in the new monolith
+
+0. Establish a new monlith repository, and bootstrap a simple
+Spring Boot Application with the following dependencies and config
+  - Spring Batch (to replace separate scheduler server for CRON jobs)
+  - Spring Data with JPA + Hibernate (to replace proprietary ORM)
+  - Embedded Tomcat server application
+  - Application properties as YAML, with support for three envs:
+    - `dev`
+    - `staging`
+    - `production`
+1. Leverage the existing `Mercato-com/mercato` monolith Docker
+Compose network for the `dev` environment Database and ElasticSearch
+dependencies
+2. Saturate only the app properties needed to support uptime of MySQL,
+ElasticSearch, and any other pertinent resource needed as a dependency
+  - In `dev`, all property values can be visible... when we move on to
+  bootstrapping the staging and production versions of the new monolith,
+  they will have to be constructed with a secret abstraction of some
+  sort
+3. Write all the code needed to support a new monolith version of the
+api/customer/about-you endpoint from the legacy monolith
+4. Test
+
+
+PHASE 2 - Esclating the Port to a higher environment (`staging`)
+
+0. Establish the Infra-as-code and CI/CD specs and behavior needed
+to serve the new monolith in a dedicated `staging` environment
+1. Bootstrap the `main` branch dedicated staging.mercato.com
+```
+
+```
+Tenants and goals
+
+- Whatever plan we pursue should:
+  - Minimize impact on ongoing development efforst in the
+  legacy monolith
+  - Optimize our time-to-market of a finished porting effort
+  - Be scaffolded in a way that agent orchestration or swarming
+  efforts will excel 
+    - Keep automated testing a priority, to optimize this concept
+```
+
+### Approach, Continued
+
+With these artifacts, I instructed Gemini to peruse my primitive plan
+and 
